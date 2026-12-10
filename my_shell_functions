@@ -123,6 +123,12 @@ function iatool-update() {
 		ssh ia2 'cd ~/bc-tool && git pull && sudo systemctl restart bc-tool.service'
 }
 
+HELP_TEXT['iatool-pull']='iatool-pull - git push and pull'
+function iatool-pull() {
+	git -C ~/dev/IntoAnimals/bc-tool push &&
+		ssh ia2 'cd ~/bc-tool && git pull'
+}
+
 HELP_TEXT[sdk]='sdk - The command line interface (CLI) for SDKMAN!
 
 SYNOPSIS

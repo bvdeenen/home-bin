@@ -27,13 +27,11 @@ if [[ ! -e .box ]]; then
 
     if [[ ${#PRIVATE_KEYS[@]} -gt 0 ]]; then
         SELECTED=$(printf '%s\n' "${PRIVATE_KEYS[@]}" |
-            fzf --multi --prompt='ssh keys for box> ' --header='TAB selects, ENTER confirms') || {
-            echo "No keys selected, not starting box" >&2
-            # exit 1
-        }
+            fzf --multi --prompt='ssh keys for box> ' --header='TAB selects, ENTER confirms') || true
         {
             echo 'TARGET_KEYS=('
             while IFS= read -r name; do
+                [[ -n "$name" ]] || continue
                 printf '    "$HOME/.ssh/%s"\n' "$name"
             done <<<"$SELECTED"
             echo ')'
@@ -180,6 +178,7 @@ SYS_RO_BINDS=(
     /etc/fonts
     # I fill these as I bump into problems, more or less.
     /etc/java
+    /etc/profile.d/
     /usr/lib/jvm
     /usr/share/java
     # Claude Desktop
@@ -277,6 +276,7 @@ BWRAP+=(--setenv USER "$USER")
 BWRAP+=(--setenv TERM xterm-color)
 BWRAP+=(--setenv DISPLAY "$DISPLAY")
 BWRAP+=(--setenv BROWSER "${BROWSER:-google-chrome-stable}")
+BWRAP+=(--setenv GH_TOKEN "${GH_TOKEN}")
 [[ -n $DOTNET_ROOT ]] && BWRAP+=(--setenv DOTNET_ROOT $DOTNET_ROOT)
 [[ -n "$CLAUDE_CONFIG_DIR" ]] && BWRAP+=(--setenv CLAUDE_CONFIG_DIR "$CLAUDE_CONFIG_DIR")
 
@@ -292,9 +292,11 @@ elif [[ -f "$HOME/.Xauthority" ]]; then
         --setenv XAUTHORITY /tmp/.Xauthority)
 fi
 
-if [ -d "/tmp/claude-mcp-browser-bridge-${USER}" ]; then
-    BWRAP+=(--bind "/tmp/claude-mcp-browser-bridge-${USER}" "/tmp/claude-mcp-browser-bridge-${USER}")
-fi
+BRIDGE="/tmp/claude-mcp-browser-bridge-${USER}"
+mkdir -p -m 700 "$BRIDGE"
+touch "$BRIDGE/.keep" # the native host only removes this dir when it's empty
+BWRAP+=(--bind "$BRIDGE" "$BRIDGE")
+
 BWRAP+=(--bind "/run/dbus/system_bus_socket" "/run/dbus/system_bus_socket")
 
 # Execute our big commandline and pass it
