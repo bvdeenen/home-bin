@@ -292,6 +292,24 @@ elif [[ -f "$HOME/.Xauthority" ]]; then
         --setenv XAUTHORITY /tmp/.Xauthority)
 fi
 
+# --- Wayland access (wl-copy / wl-paste) ---
+# Only the compositor socket is bound, not the rest of the runtime folder.
+# This lets every program in the sandbox read and change the clipboard.
+BOX_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+BWRAP+=(--perms 0700 --dir "$BOX_RUNTIME_DIR"
+    --setenv XDG_RUNTIME_DIR "$BOX_RUNTIME_DIR")
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    # WAYLAND_DISPLAY is a name inside the runtime folder, or an absolute path.
+    WAYLAND_SOCK="$WAYLAND_DISPLAY"
+    [[ "$WAYLAND_SOCK" == /* ]] || WAYLAND_SOCK="$BOX_RUNTIME_DIR/$WAYLAND_SOCK"
+    if [[ -S "$WAYLAND_SOCK" ]]; then
+        BWRAP+=(--bind "$WAYLAND_SOCK" "$WAYLAND_SOCK"
+            --setenv WAYLAND_DISPLAY "$WAYLAND_DISPLAY")
+    else
+        echo "⚠️ No Wayland socket at $WAYLAND_SOCK, the clipboard won't work in the box" >&2
+    fi
+fi
+
 BRIDGE="/tmp/claude-mcp-browser-bridge-${USER}"
 mkdir -p -m 700 "$BRIDGE"
 touch "$BRIDGE/.keep" # the native host only removes this dir when it's empty

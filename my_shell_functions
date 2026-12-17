@@ -330,7 +330,11 @@ HELP_TEXT[cb2png]='cb2png
 copy clipboard into png file. Optional filename arg.'
 function cb2png() {
 	local image=${1:-clipboard.png}
-	xclip -selection clipboard -t image/png -o >"$image"
+    if [[ -n "$WAYLAND_DISPLAY" ]] ; then
+        wl-paste --type image/png > "$image"
+    else
+        xclip -selection clipboard -t image/png -o >"$image"
+    fi
 }
 
 HELP_TEXT[cb]='cb [text ...]
