@@ -1,15 +1,34 @@
 #!/bin/bash
+# Open the current repo/branch of remote 'origin' in the browser.
 set -e
 
-if [ `which open 2> /dev/null` ] ; then
+if command -v open >/dev/null 2>&1; then
     open=open
 else
     open=xdg-open
 fi
-branch=$(git branch  | grep '^*' | head -1  | awk '{print $2}')
 
-path=$(git remote -v | perl -ne \
-    '/^origin\s+git@(.*):(.*)(\.git|)\s+\(fetch\)/ && print "$1/$2"' | sed 's/\.git$//')/tree/$branch
+branch=$(git rev-parse --abbrev-ref HEAD)
+url=$(git remote get-url origin)
+
+# Normalise the remote url to host/path. Handles:
+#   git@host:user/repo.git
+#   ssh://git@host[:port]/user/repo.git
+#   https://[user@]host/user/repo.git
+path=$(printf '%s\n' "$url" | sed -E \
+    -e 's#^[a-z+]+://##' \
+    -e 's#^[^@/]+@##' \
+    -e 's#^([^/:]+):[0-9]+/#\1/#' \
+    -e 's#^([^/:]+):#\1/#' \
+    -e 's#\.git/?$##')
+
+if [ -z "$path" ]; then
+    echo "git-open: cannot parse remote url '$url'" >&2
+    exit 1
+fi
+
+target="https://$path"
+[ "$branch" != "HEAD" ] && target="$target/tree/$branch"
+
 set -x
-
-$open "https://$path" &
+$open "$target" &
