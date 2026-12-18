@@ -209,7 +209,7 @@ BWRAP+=(--setenv HOME "$HOME"
 # don't put ~/ in front!
 HOME_RO_BINDS=(
     bin
-    .local/bin
+    .local
     .bashrc
     .dotnet
     .bashrc.sandbox
@@ -270,7 +270,7 @@ for rel in "${HOME_TMP_OVERLAYS[@]}"; do
 done
 
 # Set up $PATH with the paths that we have inside this sandbox.
-BWRAP+=(--setenv PATH "$HOME/bin:$HOME/.local/bin:$HOME/binaries/zig:/usr/local/bin:/usr/bin:/bin:$HOME/.dotnet:$HOME/.dotnet/tools")
+BWRAP+=(--setenv PATH "$HOME/bin:$HOME/.local/bin:$HOME/binaries/zig:/usr/local/bin:/usr/bin:/bin:$HOME/.dotnet:$HOME/.dotnet/tools:$HOME/go/bin")
 BWRAP+=(--setenv COLORTERM 1)
 BWRAP+=(--setenv USER "$USER")
 BWRAP+=(--setenv TERM xterm-color)
