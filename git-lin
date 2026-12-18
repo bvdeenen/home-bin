@@ -1,15 +1,27 @@
 #!/bin/bash
+# Commit with a conventional-commit message: git lin <type> <message...>
+# The scope is the pace-NNN ticket from the branch name, if there is one.
+# Commits what is staged; if nothing is staged, all modified tracked files.
 
 what=$1
 case $what in
-    chore|ci|feat|fix|docs|style|refactor|perf|test|build|revert|other) ;;
-    *) echo "no valid choice '$what'"
-        exit 1
-        ;;
+chore | ci | feat | fix | docs | style | refactor | perf | test | build | revert | other) ;;
+*)
+	echo "no valid choice '$what'"
+	exit 1
+	;;
 esac
 shift
-ticket=$(git branch --show-current | sed -E 's/.*\/(pace-[0-9]+)/\1/')
+if [[ $# -eq 0 ]]; then
+	echo "usage: git lin <type> <message...>"
+	exit 1
+fi
 
-git commit -a -m"$what($ticket): $*"
+ticket=$(git branch --show-current | grep -oE 'pace-[0-9]+' | tail -1)
+scope=${ticket:+($ticket)}
 
-
+if git diff --cached --quiet; then
+	git commit -a -m "$what$scope: $*"
+else
+	git commit -m "$what$scope: $*"
+fi

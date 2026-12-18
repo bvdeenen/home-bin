@@ -1,12 +1,11 @@
 #!/bin/bash
-if [ -f .git-mainbranch ] ; then
-    echo -n $(cat .git-mainbranch)
-else
-    egrep -q '^\[branch "main"\]$' .git/config
-    if [ $? -ne 0 ] ; then
-        echo -n master
-    else
-        echo -n main
-    fi
-fi
 # vim:syntax=sh
+# Print the name of the repo's main branch (main or master).
+gitdir=$(git rev-parse --git-dir 2>/dev/null) || gitdir=.git
+if [ -f .git-mainbranch ]; then
+	echo -n "$(cat .git-mainbranch)"
+elif grep -Eq '^\[branch "main"\]$' "$gitdir/config" 2>/dev/null; then
+	echo -n main
+else
+	echo -n master
+fi

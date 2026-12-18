@@ -1,4 +1,11 @@
 #!/bin/bash
+# Switch to the main branch, pull, delete local branches already merged into
+# main, prune deleted remote-tracking branches, then run `git scan`.
+set -e
 mm=$(git mm)
-!(git checkout $mm) && git pull --rebase && git-remove-remote-merged
+git checkout "$mm"
+git pull --rebase
+git fetch --prune
+git branch --merged "$mm" --format='%(refname:short)' | grep -vxF "$mm" |
+	xargs --no-run-if-empty git branch -d
 git scan

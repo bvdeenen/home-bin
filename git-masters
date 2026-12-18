@@ -1,17 +1,19 @@
 #!/bin/bash
 # vim:syntax=sh
+# For every git repo below cwd: switch to the main branch and pull if behind.
 
-find . -type d -name .git | grep -v '\.terraform' | while read f ; do cd "$f/.."
-echo $PWD
-branch=$(git branch --show-current)
-if [[ "$branch" != "master" ]] ; then
-    echo "Switching $PWD to master"
-    git checkout master
-fi
-f=$(git fetch)
-if [[ "$f" != "" ]] ; then
-    git pull
-fi
-cd - > /dev/null
+find . -type d -name .git | grep -v '\.terraform' | while read -r f; do
+	(
+		cd "$f/.." || exit
+		echo "$PWD"
+		mm=$(git mm)
+		if [[ "$(git branch --show-current)" != "$mm" ]]; then
+			echo "Switching $PWD to $mm"
+			git checkout "$mm" || exit
+		fi
+		git fetch --quiet || exit
+		if [[ "$(git rev-list --count 'HEAD..@{upstream}' 2>/dev/null)" -gt 0 ]]; then
+			git pull
+		fi
+	)
 done
-

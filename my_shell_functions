@@ -811,22 +811,62 @@ function xbld() (
 	)
 )
 
+# Help for the git-* scripts in ~/bin (run as `git <name>`)
+HELP_TEXT['git-mm']='git mm
+
+Print the name of the main branch: the contents of .git-mainbranch if present,
+else "main" if the repo has a main branch configured, else "master".'
+HELP_TEXT['git-lin']='git lin <type> <message...>
+
+Commit with a conventional-commit message "type(pace-NNN): message", taking the
+ticket from the branch name; without a ticket it is "type: message".
+type: chore ci feat fix docs style refactor perf test build revert other.
+Commits what is staged; if nothing is staged, all modified tracked files.'
+HELP_TEXT['git-open']='git open
+
+Open the current branch of the origin remote (ssh url) in the browser.'
+HELP_TEXT['git-large']='git large
+
+List files over 100kB anywhere in history that are no longer in HEAD
+(deleted files that still bloat the repo). Slow on big repos.'
+HELP_TEXT['git-masters']='git masters
+
+For every git repo below cwd (skipping .terraform): switch to the main
+branch and pull if the upstream has new commits.'
+HELP_TEXT['git-scan']='git scan
+
+For all git repos up to 3 levels below cwd: fetch --prune and report repos
+not on the main branch, unpushed commits, uncommitted changes, and local or
+remote branches already merged into main.'
+HELP_TEXT['git-tidy']='git tidy
+
+Switch to the main branch, pull --rebase, prune remote-tracking branches,
+delete local branches merged into main (git branch -d), then run git scan.'
+
 function _Help_1line() {
 	helptext="${HELP_TEXT[$1]}"
 	printf "\033[34m%s\033[0m\n" "${helptext%%$'\n'*}"
 }
 
+function _Help_names() {
+	# functions plus HELP_TEXT entries for commands (e.g. scripts in ~/bin)
+	local exclude='^(_|nvm|gawk|have|Help|quote)'
+	{
+		compgen -A function
+		printf '%s\n' "${!HELP_TEXT[@]}"
+	} | grep -E -v "$exclude" | sort -u
+}
+
 function Help() {
 	# generic help function to show the commented
 	local fname=$1
-	local exclude='^(_|nvm|gawk|have|Help|quote)'
 	if [[ ! $fname ]]; then
-		(compgen -A function | grep -E -v $exclude | sort | while read -r f; do
+		(_Help_names | while read -r f; do
 			printf "%s\034%s\n" "$f" "$(_Help_1line "$f")"
 		done) | column --table --separator $'\034'
 	else
 		if [[ $fname == '-l' ]]; then
-			compgen -A function | grep -E -v $exclude | sort
+			_Help_names
 		else
 			helptext="${HELP_TEXT[$fname]}"
 			if [[ $helptext ]]; then
